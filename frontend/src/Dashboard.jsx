@@ -1,258 +1,419 @@
-import React, { useState, useMemo } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, Legend } from 'recharts';
-import { ArrowUpRight, TrendingUp, Target, DollarSign, BrainCircuit, ScanSearch, Settings, Maximize } from 'lucide-react';
+import React, { useState } from 'react';
+import { 
+  LineChart, Line, AreaChart, Area, BarChart, Bar,
+  XAxis, YAxis, ResponsiveContainer, Tooltip 
+} from 'recharts';
+import { 
+  Activity, ArrowUpRight, TrendingUp, Cpu, 
+  Wifi, Sliders, ChevronDown, CheckCircle2 
+} from 'lucide-react';
 
-// Replicating the distinct color palette from the reference image
-const colors = {
-  bg: '#0D1117',
-  glass: 'rgba(23, 29, 39, 0.9)',
-  border: '#2A3445',
-  teal: '#40E0D0',
-  cyan: '#22D3EE',
-  emerald: '#10B981',
-  orange: '#F97316',
-  white: '#F1F5F9',
-  gray: '#94A3B8',
-};
-
-// Mock data reflecting the complex telemetry of the reference image
-const budgetData = [
-  { name: 'Auction Start', spent: 0, balance: 100 },
-  { name: 'Player 1', spent: 14.5, balance: 85.5 },
-  { name: 'Player 2', spent: 22.1, balance: 63.4 },
-  { name: 'Player 3', spent: 39.8, balance: 23.6 },
-  { name: 'Player 4', spent: 58.2, balance: -1.8 },
+// Telemetry mock datasets accurately matching the reference HUD visual
+const stepLineData = [
+  { step: '1', val: 30 },
+  { step: '2', val: 45 },
+  { step: '3', val: 78 },
+  { step: '4', val: 120 },
+  { step: '5', val: 165 },
 ];
 
-const playerRadarData = [
-  { subject: 'Impact Index', A: 120, B: 110, fullMark: 150 },
-  { subject: 'Pressure Rating', A: 98, B: 130, fullMark: 150 },
-  { subject: 'Consistency', A: 86, B: 130, fullMark: 150 },
-  { subject: 'T20 Skillset', A: 99, B: 100, fullMark: 150 },
-  { subject: 'Market Demand', A: 85, B: 90, fullMark: 150 },
+const peakGraphData = [
+  { x: '100', v1: 20, v2: 10 },
+  { x: '200', v1: 35, v2: 15 },
+  { x: '300', v1: 25, v2: 12 },
+  { x: '400', v1: 85, v2: 40 },
+  { x: '500', v1: 45, v2: 30 },
+  { x: '600', v1: 95, v2: 50 },
 ];
 
-// 1. "Glassmorphism" panel base: Inspired by the reference image's UI panels.
-const GlassPanel = ({ title, children, icon: Icon, value }) => (
-  <div className={`p-5 rounded-2xl border ${value ? 'border-[#3D4F6E]' : 'border-[#2A3445]'} bg-[${colors.glass}] shadow-lg`}>
-    <div className="flex items-center justify-between mb-4">
-      <div className="flex items-center gap-3">
-        {Icon && <Icon className={`size-5 text-[${colors.emerald}] opacity-80`} />}
-        <h2 className={`text-xs uppercase tracking-widest text-[${colors.gray}]`}>{title}</h2>
-      </div>
-      {value && <span className={`text-3xl font-mono text-[${colors.teal}]`}>{value}</span>}
-    </div>
-    {children}
-  </div>
-);
+const waveGraphData = [
+  { time: '1', p: 40 },
+  { time: '2', p: 32 },
+  { time: '3', p: 65 },
+  { time: '4', p: 48 },
+  { time: '5', p: 70 },
+  { time: '6', p: 55 },
+  { time: '7', p: 85 },
+  { time: '8', p: 60 },
+];
 
-const IPLWarRoomDashboard = () => {
-  const [stats, setStats] = useState({ runs: 2800, sr: 138.5, wickets: 45, economy: 8.2 });
-  const [valuation, setValuation] = useState(null);
-  const [error, setError] = useState('');
+const equalizerData = [
+  { id: '1', cyan: 40, green: 70, red: 20 },
+  { id: '2', cyan: 65, green: 45, red: 30 },
+  { id: '3', cyan: 30, green: 85, red: 55 },
+  { id: '4', cyan: 80, green: 60, red: 25 },
+  { id: '5', cyan: 55, green: 90, red: 40 },
+  { id: '6', cyan: 90, green: 35, red: 65 },
+  { id: '7', cyan: 45, green: 75, red: 30 },
+  { id: '8', cyan: 70, green: 50, red: 45 },
+];
 
-  // 2. Budget gauges (top row from image): Premium visuals.
-  const budgetGauges = useMemo(() => [
-    { title: 'Current Team Size', value: '11', max: '25', change: '+2', color: colors.orange },
-    { title: 'Total Purse (CR)', value: '100.0', max: '100.0', change: '0', color: colors.teal },
-    { title: 'Available Funds (CR)', value: '23.4', max: '100.0', change: '-12.8%', color: colors.emerald },
-    { title: 'Remaining Slots', value: '14', max: '25', change: '+3', color: colors.gray },
-  ], []);
+export default function Dashboard() {
+  const [stats, setStats] = useState({
+    runs: 2850,
+    sr: 142.5,
+    wickets: 32,
+    economy: 7.85
+  });
+  const [valuation, setValuation] = useState('14.85');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-  // Use the same prediction logic as before
-  const runPrediction = async () => {
-    setError('');
-    setValuation(null);
-    const runValues = [stats.runs, stats.sr, stats.wickets, stats.economy];
-    if (runValues.some(v => isNaN(v) || v === "")) {
-      setError("❌ System Alert: Input Telemetry Incomplete.");
-      return;
-    }
-    const input_data = {
-      features: runValues.map(Number),
-      model: 'random_forest'
-    };
-
+  const handlePredict = async () => {
+    setLoading(true);
+    setError(null);
     try {
-      // Switch this URL to your live Render backend when you are ready.
-      const response = await fetch('https://ipl-ai-engine.onrender.com', {
+      // ⚠️ REPLACE THIS WITH YOUR EXACT RENDER URL (Keep /predict at the end)
+      const res = await fetch('https://ipl-ai-engine.onrender.com', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(input_data),
+        body: JSON.stringify({
+          features: [
+            parseFloat(stats.runs) || 0,
+            parseFloat(stats.sr) || 0,
+            parseFloat(stats.wickets) || 0,
+            parseFloat(stats.economy) || 0
+          ],
+          model: 'random_forest'
+        })
       });
-
-      if (!response.ok) {
-        throw new Error(`System Error (API ${response.status})`);
+      const data = await res.json();
+      if (data.random_forest_valuation) {
+        setValuation(data.random_forest_valuation);
       }
-      const result = await response.json();
-      const finalVal = result.random_forest_valuation || "ALERT: Telemetry Error";
-      setValuation(finalVal);
-
     } catch (err) {
-      setError(`⚠️ Network Link Severed: ${err.message}`);
+      setError('Telemetry link offline');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className={`min-h-screen bg-[${colors.bg}] text-[${colors.white}] p-6 md:p-8 grid-bg font-sans`}>
-      {/* 3. Global Telemetry Header */}
-      <header className="flex items-center justify-between pb-8 mb-8 border-b border-[#2A3445]">
-        <div className="flex items-center gap-3">
-          <BrainCircuit className="size-8 text-[#5EEAD4]" />
-          <div className="flex items-baseline gap-2">
-            <h1 className="text-3xl font-light tracking-tight text-[#EEF2F7]">IPL<span className='font-normal text-[${colors.orange}]'> Predictor</span></h1>
-            <span className={`text-[${colors.gray}] text-xs`}>COMMAND WAR ROOM</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className={`text-xs text-[${colors.gray}] font-mono`}>GLOBAL SYSTEM ONLINE</span>
-          <Settings className={`size-5 text-[${colors.gray}] opacity-50 cursor-pointer hover:opacity-100 transition`} />
-          <Maximize className={`size-5 text-[${colors.gray}] opacity-50 cursor-pointer hover:opacity-100 transition`} />
-        </div>
-      </header>
-
-      {/* 4. Telemetry Input & Valuation Panel */}
-      <GlassPanel title="Input Telemetry: T20 Profiles" icon={ScanSearch}>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {[
-            { id: 'runs', label: 'T20 RUNS (Total)', unit: 'PTS' },
-            { id: 'sr', label: 'STRIKE RATE (Career)', unit: 'R/100B' },
-            { id: 'wickets', label: 'WICKETS (Career)', unit: 'W' },
-            { id: 'economy', label: 'ECONOMY (AVG)', unit: 'R/O' },
-          ].map((field) => (
-            <div key={field.id} className="relative">
-              <label htmlFor={field.id} className="block text-xs uppercase tracking-wider text-[#A0AEC0] mb-2">{field.label}</label>
-              <input
-                id={field.id}
-                type="number"
-                value={stats[field.id]}
-                onChange={(e) => setStats(prev => ({ ...prev, [field.id]: e.target.value }))}
-                className={`w-full p-3 font-mono text-xl border ${valuation ? 'border-[#3D4F6E]' : 'border-[#2A3445]'} rounded-xl bg-[${colors.bg}] text-[${colors.teal}] focus:ring-2 focus:ring-[${colors.orange}] focus:border-[${colors.orange}] outline-none transition`}
-                placeholder="---"
-              />
-              <span className={`absolute right-3 bottom-3 text-xs font-mono text-[${colors.gray}]`}>{field.unit}</span>
-            </div>
-          ))}
-        </div>
-        <div className="flex items-center gap-6 mt-8 p-4 border border-[#3D4F6E] bg-[${colors.glass}] rounded-2xl">
-          <button
-            onClick={runPrediction}
-            className={`flex-1 py-4 flex items-center justify-center gap-3 bg-[${colors.orange}] hover:bg-[#EA580C] text-[${colors.white}] font-bold rounded-xl transition-all shadow-md active:scale-95`}
-          >
-            <TrendingUp className="size-5" />
-            RUN ML VALUATION (RANDOM FOREST)
-          </button>
-          <div className='flex-none w-px h-16 border-l border-[#3D4F6E]' />
-          <div className="flex-1">
-            <h3 className={`text-xs uppercase tracking-widest text-[${colors.gray}] mb-1`}>ML Prediction Outcome</h3>
-            {valuation && <div className={`text-5xl font-extralight tracking-tighter text-[${colors.teal}] animate-slide-up`}>{valuation}<span className='text-3xl'> CR</span></div>}
-            {error && <div className={`text-sm text-red-400 mt-2`}>{error}</div>}
-          </div>
-        </div>
-      </GlassPanel>
-
-      <div className="h-10" />
-
-      {/* 5. Squad Analytics (Bottom grid from reference image) */}
-      <main className="grid grid-cols-1 xl:grid-cols-[1fr,2fr] gap-8">
+    <div className="min-h-screen bg-[#06080B] text-slate-200 p-3 md:p-6 font-mono select-none">
+      
+      {/* HUD Physical Frame Edge */}
+      <div className="max-w-[1400px] mx-auto rounded-3xl border-2 border-[#1E293B]/60 bg-[#090D14] p-4 md:p-6 shadow-[0_0_50px_rgba(0,0,0,0.9)] relative overflow-hidden">
         
-        {/* Left Column: Budget Telemetry & Advanced Stats Radar */}
-        <div className="space-y-8">
-          <GlassPanel title="Budget Performance" icon={DollarSign}>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {budgetGauges.map((gauge) => (
-                <div key={gauge.title} className={`p-4 rounded-xl border border-[#2A3445] bg-[${colors.bg}]`}>
-                  <div className={`flex items-center justify-between`}>
-                    <span className="text-xs text-[${colors.gray}]">{gauge.title}</span>
-                    <span className={`text-[${gauge.color}] text-3xl font-mono`}>{gauge.value}</span>
+        {/* Subtle Ambient Cockpit Glows */}
+        <div className="absolute -top-32 -left-32 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
+
+        {/* 1. Cockpit Top Bar */}
+        <header className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800/80">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full border border-cyan-400/50 flex items-center justify-center bg-cyan-950/20 shadow-[0_0_12px_rgba(34,211,238,0.3)]">
+              <Activity className="size-4 text-cyan-400 animate-pulse" />
+            </div>
+            <div>
+              <h1 className="text-sm font-semibold tracking-widest text-slate-100 uppercase">
+                CRICKET Statistics
+              </h1>
+              <span className="text-[10px] text-slate-500">SYSTEM TELEMETRY // WAR ROOM ACTIVE</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 text-[11px] text-slate-400">
+            <span className="flex items-center gap-1">50 coms SH <ChevronDown className="size-3" /></span>
+            <Wifi className="size-3.5 text-cyan-400" />
+            <div className="w-5 h-5 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-400 flex items-center justify-center text-[9px] font-bold shadow-[0_0_8px_rgba(52,211,153,0.3)]">
+              11
+            </div>
+          </div>
+        </header>
+
+        {/* 2. Top Dashboard Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
+          
+          {/* Top Left: Input Stats & Dot-Graph (5 cols) */}
+          <div className="lg:col-span-5 rounded-xl border border-slate-800/80 bg-[#0B1019]/90 p-4 relative flex flex-col justify-between">
+            <div className="flex justify-between items-center mb-3">
+              <span className="text-[11px] tracking-wider text-slate-400 font-bold">TELEMETRY INPUTS</span>
+              <span className="text-[10px] text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded bg-emerald-950/30">
+                LIVE SYNC
+              </span>
+            </div>
+
+            <div className="grid grid-cols-12 gap-3 items-center">
+              {/* Stat input fields styled as dark cockpit dials */}
+              <div className="col-span-6 space-y-2 text-xs">
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span>T20 RUNS</span>
+                    <span className="text-cyan-400 font-bold">{stats.runs}</span>
                   </div>
-                  <div className="w-full h-1 bg-[#1A202C] rounded-full mt-2 relative overflow-hidden">
-                    <div className="absolute top-0 left-0 h-full rounded-full" style={{ width: `${(Number(gauge.value) / Number(gauge.max)) * 100}%`, background: gauge.color }} />
-                    <div className="absolute top-0 left-0 h-full w-full opacity-10" style={{ background: gauge.color, animation: 'neonPulse 2s infinite ease-in-out' }} />
-                  </div>
-                  <div className="flex items-center justify-between mt-1 text-xs font-mono text-[${colors.gray}] opacity-70">
-                    <span>MAX: {gauge.max}</span>
-                    <span className={`flex items-center gap-1 ${gauge.change.includes('+') ? `text-[${colors.teal}]` : `text-[${colors.orange}]`}`}>{gauge.change} <Target className='size-3'/></span>
-                  </div>
+                  <input
+                    type="number"
+                    value={stats.runs}
+                    onChange={(e) => setStats({ ...stats, runs: e.target.value })}
+                    className="w-full bg-[#05080E] border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none font-mono"
+                  />
                 </div>
-              ))}
-            </div>
-          </GlassPanel>
 
-          {/* Radar Chart (Data Advanced section of the image) */}
-          <GlassPanel title="Player Skillset Analysis (Advanced Data)" icon={ArrowUpRight}>
-            <div className="h-64 pt-2">
-              <ResponsiveContainer width="100%" height="100%">
-                <RadarChart cx="50%" cy="50%" outerRadius="80%" data={playerRadarData}>
-                  <PolarGrid stroke="#2A3445" />
-                  <PolarAngleAxis dataKey="subject" stroke="#94A3B8" fontSize={10} tickLine={false} />
-                  <PolarRadiusAxis angle={30} domain={[0, 150]} stroke="#2A3445" tickLine={false} axisLine={false} />
-                  <Radar name="Candidate" dataKey="A" stroke={colors.orange} fill={colors.orange} fillOpacity={0.2} strokeWidth={2} />
-                  <Radar name="League Average" dataKey="B" stroke={colors.teal} fill={colors.teal} fillOpacity={0.05} strokeWidth={1} strokeDasharray="3 3" />
-                  <Legend iconType="circle" wrapperStyle={{ fontSize: '10px', paddingTop: '10px' }}/>
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
-          </GlassPanel>
-        </div>
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span>STRIKE RATE</span>
+                    <span className="text-emerald-400 font-bold">{stats.sr}</span>
+                  </div>
+                  <input
+                    type="number"
+                    value={stats.sr}
+                    onChange={(e) => setStats({ ...stats, sr: e.target.value })}
+                    className="w-full bg-[#05080E] border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none font-mono"
+                  />
+                </div>
 
-        {/* Right Column: Trend Analytics & Executive Table */}
-        <div className="space-y-8">
-          <GlassPanel title="Auction Spend Trend" icon={TrendingUp}>
-            <div className="h-72">
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span>WICKETS</span>
+                    <span className="text-cyan-400 font-bold">{stats.wickets}</span>
+                  </div>
+                  <input
+                    type="number"
+                    value={stats.wickets}
+                    onChange={(e) => setStats({ ...stats, wickets: e.target.value })}
+                    className="w-full bg-[#05080E] border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 focus:border-cyan-500 focus:outline-none font-mono"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[10px] text-slate-400 mb-0.5">
+                    <span>ECONOMY</span>
+                    <span className="text-amber-400 font-bold">{stats.economy}</span>
+                  </div>
+                  <input
+                    type="number"
+                    value={stats.economy}
+                    onChange={(e) => setStats({ ...stats, economy: e.target.value })}
+                    className="w-full bg-[#05080E] border border-slate-800 rounded px-2 py-1 text-xs text-slate-200 focus:border-amber-500 focus:outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              {/* Dot Step Curve Chart */}
+              <div className="col-span-6 h-36">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={stepLineData}>
+                    <Line 
+                      type="monotone" 
+                      dataKey="val" 
+                      stroke="#06B6D4" 
+                      strokeWidth={2}
+                      dot={{ r: 3, fill: '#06B6D4', strokeWidth: 1, stroke: '#FFFFFF' }} 
+                    />
+                  </LineChart>
+                </ResponsiveContainer>
+                <div className="text-[9px] text-slate-500 flex justify-between px-1">
+                  <span>10</span><span>20</span><span>30</span><span>40</span>
+                </div>
+              </div>
+            </div>
+
+            <button
+              onClick={handlePredict}
+              disabled={loading}
+              className="mt-3 w-full py-2 bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-slate-950 font-bold text-xs rounded uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(16,185,129,0.3)] transition"
+            >
+              <Cpu className="size-3.5" />
+              {loading ? 'COMPUTING TENSOR...' : 'EXECUTE PREDICTION MATRIX'}
+            </button>
+          </div>
+
+          {/* Top Center: 2378 / Prediction Counter Dial (3 cols) */}
+          <div className="lg:col-span-3 rounded-xl border border-slate-800/80 bg-[#0B1019]/90 p-4 relative flex flex-col justify-between">
+            <div className="flex justify-between items-center">
+              <span className="text-[10px] tracking-wider text-slate-400">OUTPUT VALUATION</span>
+              <span className="text-[9px] text-slate-500">RF // ENGINE</span>
+            </div>
+
+            <div className="flex items-center gap-3 my-2">
+              {/* Glowing circular gauge badge */}
+              <div className="relative w-12 h-12 rounded-full border-2 border-emerald-500/30 flex items-center justify-center bg-emerald-950/20">
+                <span className="text-[11px] font-bold text-emerald-400">86%</span>
+                <div className="absolute inset-0 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin duration-1000" />
+              </div>
+              <div>
+                <div className="text-3xl font-extrabold text-emerald-400 tracking-tight drop-shadow-[0_0_12px_rgba(52,211,153,0.5)]">
+                  ₹{valuation} <span className="text-base text-emerald-300 font-normal">CR</span>
+                </div>
+                <div className="text-[10px] text-slate-400 flex items-center gap-1">
+                  <ArrowUpRight className="size-3 text-emerald-400" /> TARGET VALUATION
+                </div>
+              </div>
+            </div>
+
+            {/* Sub telemetry rows */}
+            <div className="space-y-1 text-[11px] border-t border-slate-800/80 pt-2 text-slate-400">
+              <div className="flex justify-between">
+                <span>↑ 5.50</span>
+                <span className="text-emerald-400 font-bold">09%</span>
+              </div>
+              <div className="flex justify-between">
+                <span>S edian sm</span>
+                <span className="text-emerald-400 font-bold">50.%</span>
+              </div>
+              <div className="flex justify-between">
+                <span>29SIGB</span>
+                <span className="text-emerald-400 font-bold">46.%</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Top Right: Trajectory Peak Graph (4 cols) */}
+          <div className="lg:col-span-4 rounded-xl border border-slate-800/80 bg-[#0B1019]/90 p-4 flex flex-col justify-between">
+            <div className="flex justify-between items-center">
+              <span className="text-[10px] tracking-wider text-slate-400">CARMEETMANCICS</span>
+              <span className="text-[9px] text-emerald-400">1410.4%</span>
+            </div>
+
+            <div className="h-32 w-full mt-2">
               <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={budgetData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+                <AreaChart data={peakGraphData}>
                   <defs>
-                    <linearGradient id="colorSpent" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={colors.orange} stopOpacity={0.3}/>
-                      <stop offset="95%" stopColor={colors.orange} stopOpacity={0}/>
+                    <linearGradient id="neonGreen" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10B981" stopOpacity={0.4}/>
+                      <stop offset="95%" stopColor="#10B981" stopOpacity={0}/>
                     </linearGradient>
                   </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1A202C" />
-                  <XAxis dataKey="name" stroke="#94A3B8" fontSize={10} tickLine={false} />
-                  <YAxis stroke="#94A3B8" fontSize={10} tickLine={false} axisLine={false} unit=" CR" />
-                  <Tooltip contentStyle={{ background: '#1A202C', borderColor: colors.border, borderRadius: '8px', color: colors.white }} itemStyle={{ color: colors.orange }} cursor={{ stroke: colors.orange }} />
-                  <Area type="monotone" dataKey="spent" stroke={colors.orange} fillOpacity={1} fill="url(#colorSpent)" strokeWidth={3}/>
+                  <Area 
+                    type="monotone" 
+                    dataKey="v1" 
+                    stroke="#34D399" 
+                    strokeWidth={2} 
+                    fill="url(#neonGreen)" 
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="v2" 
+                    stroke="#06B6D4" 
+                    strokeWidth={1.5} 
+                    dot={false} 
+                  />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
-          </GlassPanel>
 
-          <GlassPanel title="Executive Squad Drafted (Top Picks)" icon={Target}>
-            <div className="space-y-4 pt-2">
-              {[
-                { name: 'KUMAR SANGAKKARA (LHB)', price: '22.1 Cr', role: 'WK / WK-BT' },
-                { name: 'CHRIS GAYLE (LHB)', price: '14.5 Cr', role: 'AL' },
-                { name: 'SHANE WATSON (RHB)', price: '11.8 Cr', role: 'AL' },
-              ].map((p) => (
-                <div key={p.name} className="flex items-center justify-between p-3 border-b border-[#2A3445] hover:bg-[#1A202C]/50 rounded-lg transition-colors">
-                  <div className="flex flex-col">
-                    <span className={`text-sm text-[${colors.white}]`}>{p.name}</span>
-                    <span className={`text-xs text-[${colors.gray}]`}>{p.role}</span>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className={`text-xl font-mono text-[${colors.teal}]`}>{p.price}</span>
-                    <button className="text-red-500 text-xs px-3 py-1 bg-red-950/40 rounded-full hover:bg-red-950/60 transition">DRAFT</button>
-                  </div>
-                </div>
-              ))}
-              <div className="flex items-center justify-between p-3 border border-dashed border-[#3D4F6E] bg-[${colors.bg}] rounded-xl">
-                 <div className="flex flex-col">
-                    <span className={`text-sm text-[${colors.gray}]`}>CANDIDATE PRED. VALUE</span>
-                    <span className={`text-xs text-[${colors.gray}]`}>Valuation ID: RF_01</span>
-                  </div>
-                  {valuation ? <div className="flex items-center gap-3">
-                    <span className={`text-2xl font-mono text-[${colors.orange}]`}>{valuation} Cr</span>
-                    <button className="text-white text-xs px-3 py-1 bg-[#EA580C] rounded-full hover:bg-[#EA580C]/80 transition">DRAFT</button>
-                  </div> : <span className={`text-xs text-[${colors.gray}]`}>VALUATION PENDING</span>}
-              </div>
+            <div className="flex justify-between text-[9px] text-slate-500 border-t border-slate-800/80 pt-1">
+              <span>100</span><span>200</span><span>300</span><span>400</span><span>500</span>
             </div>
-          </GlassPanel>
+          </div>
+
         </div>
 
-      </main>
+        {/* 3. Bottom Dashboard Row */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          
+          {/* Bottom Left: Data Analytics List (3 cols) */}
+          <div className="lg:col-span-3 rounded-xl border border-slate-800/80 bg-[#0B1019]/90 p-4 text-xs space-y-3">
+            <div className="text-[10px] tracking-wider text-slate-400">DATA ANALYTICS</div>
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-slate-500">MAMIEllon</span>
+                <span className="text-cyan-400">22%</span>
+              </div>
+              <div className="flex justify-between text-base font-bold text-slate-200">
+                <span>134.600</span>
+                <span className="text-emerald-400">3.50</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>3232.33and</span>
+                <span className="text-emerald-400">53%</span>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-800/80 pt-2 space-y-1 text-[11px]">
+              <div className="text-emerald-400 text-[10px] font-bold">ADUNICE</div>
+              <div className="flex justify-between text-slate-400">
+                <span>P.23A/N001</span>
+                <span className="text-emerald-400 font-bold">3430</span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>4.2834</span>
+                <span className="text-slate-400">31</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Bottom Center-Left: Neon Green Wave Chart (3 cols) */}
+          <div className="lg:col-span-3 rounded-xl border border-slate-800/80 bg-[#0B1019]/90 p-4 flex flex-col justify-between">
+            <div className="text-[10px] tracking-wider text-slate-400">SIGNAL CONTOUR</div>
+            <div className="h-28 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={waveGraphData}>
+                  <Line 
+                    type="natural" 
+                    dataKey="p" 
+                    stroke="#10B981" 
+                    strokeWidth={2}
+                    dot={{ r: 2.5, fill: '#EF4444', strokeWidth: 1, stroke: '#EF4444' }} 
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex justify-between text-[10px] text-slate-500 border-t border-slate-800/80 pt-1">
+              <span className="flex items-center gap-1 text-cyan-400">● 5E 1%</span>
+              <span className="flex items-center gap-1 text-amber-400">● Recsm 07%</span>
+            </div>
+          </div>
+
+          {/* Bottom Center-Right: Segmented Equalizer Bars (3 cols) */}
+          <div className="lg:col-span-3 rounded-xl border border-slate-800/80 bg-[#0B1019]/90 p-4 flex flex-col justify-between">
+            <div className="flex justify-between items-center">
+              <span className="text-[10px] tracking-wider text-slate-400">FREQ MATRIX</span>
+              <span className="text-[9px] text-emerald-400">100</span>
+            </div>
+            <div className="h-28 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={equalizerData} barGap={1}>
+                  <Bar dataKey="cyan" fill="#06B6D4" radius={[2, 2, 0, 0]} />
+                  <Bar dataKey="green" fill="#10B981" radius={[2, 2, 0, 0]} />
+                  <Bar dataKey="red" fill="#EF4444" radius={[2, 2, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex justify-between text-[9px] text-slate-500 border-t border-slate-800/80 pt-1">
+              <span>20</span><span>40</span><span>60</span><span>80</span>
+            </div>
+          </div>
+
+          {/* Bottom Right: DATA ADVANCED Arc Gauge (3 cols) */}
+          <div className="lg:col-span-3 rounded-xl border border-slate-800/80 bg-[#0B1019]/90 p-4 flex flex-col justify-between relative overflow-hidden">
+            <div className="text-[10px] tracking-wider text-slate-400">DATA ANAMANCES</div>
+            
+            {/* Speedometer Arc Gauge */}
+            <div className="relative flex flex-col items-center justify-center my-1">
+              <svg className="w-32 h-18 overflow-visible" viewBox="0 0 120 70">
+                {/* Arc Background */}
+                <path
+                  d="M 10 65 A 50 50 0 0 1 110 65"
+                  fill="none"
+                  stroke="#1E293B"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                />
+                {/* Arc Glowing Foreground */}
+                <path
+                  d="M 10 65 A 50 50 0 0 1 95 30"
+                  fill="none"
+                  stroke="#06B6D4"
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  className="drop-shadow-[0_0_8px_rgba(6,182,212,0.8)]"
+                />
+              </svg>
+              <div className="absolute top-7 text-center">
+                <div className="text-2xl font-black text-cyan-400 tracking-wider">10</div>
+              </div>
+            </div>
+
+            <div className="flex justify-between text-[10px] border-t border-slate-800/80 pt-1">
+              <span className="text-slate-400">C% <span className="text-emerald-400 font-bold ml-1">38.0%</span></span>
+              <span className="text-emerald-400 font-bold">99.%</span>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
     </div>
   );
-};
-
-export default IPLWarRoomDashboard;
+}

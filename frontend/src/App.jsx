@@ -5,7 +5,7 @@ import Dashboard from './Dashboard';
 import Admin from './Admin';
 
 export default function App() {
-  const [currentView, setCurrentView] = useState('about');
+  const [currentView, setCurrentView] = useState('dashboard');
   const [darkMode, setDarkMode] = useState(true);
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [passcode, setPasscode] = useState('');
@@ -59,7 +59,7 @@ export default function App() {
       </nav>
 
       {/* RENDER DYNAMIC VIEWPORT */}
-      <main className="p-6 max-w-7xl mx-auto w-full">
+      <main className="w-full">
         {currentView === 'about' && <About startPredicting={() => setCurrentView('dashboard')} darkMode={darkMode} />}
         {currentView === 'dashboard' && <Dashboard darkMode={darkMode} />}
         {currentView === 'admin' && <Admin darkMode={darkMode} />}

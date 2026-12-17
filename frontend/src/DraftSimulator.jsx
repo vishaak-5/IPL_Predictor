@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer, Tooltip } from 'recharts';
-import { Activity, UserCheck, BarChart4, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { Activity, UserCheck, BarChart4, AlertTriangle } from 'lucide-react';
 import { predictPrice } from './api';
 
-export default function Dashboard({ darkMode }) {
+export default function DraftSimulator({ darkMode }) {
   // --- FORM STATES ---
   const [role, setRole] = useState('BAT');
   const [team, setTeam] = useState('MI');
@@ -24,13 +24,13 @@ export default function Dashboard({ darkMode }) {
   const [roster, setRoster] = useState([]);
   const [actualPaid, setActualPaid] = useState(2.0);
 
-  // --- RADAR DNA COMPUTATION ---
+  // --- RADAR CHART VALUES ---
   const radarData = [
-    { subject: 'Run Volume', val: Math.min((runs / 750) * 100, 100) },
+    { subject: 'Runs', val: Math.min((runs / 750) * 100, 100) },
     { subject: 'Strike Rate', val: Math.min((strikeRate / 190) * 100, 100) },
-    { subject: 'Lethality (W)', val: Math.min((wickets / 28) * 100, 100) },
+    { subject: 'Wickets', val: Math.min((wickets / 28) * 100, 100) },
     { subject: 'Economy', val: economy > 0 ? Math.max(100 - ((economy - 6) * 15), 10) : 0 },
-    { subject: 'Availability', val: Math.min((matches / 16) * 100, 100) }
+    { subject: 'Matches', val: Math.min((matches / 16) * 100, 100) }
   ];
 
   // --- FETCH PREDICTION FROM FLASK ---
@@ -41,7 +41,7 @@ export default function Dashboard({ darkMode }) {
       role, team, base_price: basePrice, matches,
       total_runs: runs, strike_rate: strikeRate, 
       total_wickets: wickets, economy_rate: economy,
-      batting_avg: 30, highest_score: 80, bowling_avg: 25, bowling_sr: 20 // Defaults to satisfy matrix
+      batting_avg: 30, highest_score: 80, bowling_avg: 25, bowling_sr: 20 // Fixed: this screen has no inputs for these
     };
 
     try {
@@ -57,10 +57,10 @@ export default function Dashboard({ darkMode }) {
   // --- DRAFT LOGIC ---
   const handleDraft = () => {
     if (actualPaid > purse) {
-      setErrorMsg("PURSE EXHAUSTED. DRAFT DENIED.");
+      setErrorMsg("Not enough money left in the purse.");
       return;
     }
-    const newPlayer = { name: `Target_Agent_${roster.length + 1}`, role, target: predictedPrice, paid: actualPaid };
+    const newPlayer = { name: `Player ${roster.length + 1}`, role, target: predictedPrice, paid: actualPaid };
     setRoster([...roster, newPlayer]);
     setPurse(prev => parseFloat((prev - actualPaid).toFixed(2)));
     setPredictedPrice(null); 
@@ -72,7 +72,7 @@ export default function Dashboard({ darkMode }) {
   const labelClass = "text-[10px] font-black uppercase tracking-widest opacity-60";
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-slide-up">
+    <div className="p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 animate-slide-up">
       
       {/* LEFT COLUMN: DATA ENTRY */}
       <div className={`lg:col-span-4 p-6 rounded-xl border ${darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-lg'}`}>
@@ -95,6 +95,7 @@ export default function Dashboard({ darkMode }) {
               <select value={team} onChange={(e) => setTeam(e.target.value)} className={inputClass}>
                 <option value="MI">MI</option><option value="CSK">CSK</option><option value="RCB">RCB</option><option value="KKR">KKR</option>
                 <option value="SRH">SRH</option><option value="DC">DC</option><option value="RR">RR</option><option value="GT">GT</option>
+                <option value="LSG">LSG</option><option value="PBKS">PBKS</option>
               </select>
             </div>
           </div>
@@ -105,7 +106,7 @@ export default function Dashboard({ darkMode }) {
           </div>
 
           <div className={`border-t pt-4 mt-4 ${darkMode ? 'border-slate-800' : 'border-slate-200'}`}>
-            <h4 className="text-[10px] font-black tracking-widest text-emerald-500 mb-3 uppercase">2024 VECTORS</h4>
+            <h4 className="text-[10px] font-black tracking-widest text-emerald-500 mb-3 uppercase">Season statistics</h4>
             <div className="grid grid-cols-2 gap-4">
               <div><label className={labelClass}>Total Runs</label><input type="number" value={runs} onChange={(e)=>setRuns(parseInt(e.target.value))} className={inputClass} /></div>
               <div><label className={labelClass}>Strike Rate</label><input type="number" value={strikeRate} onChange={(e)=>setStrikeRate(parseFloat(e.target.value))} className={inputClass} /></div>
@@ -114,10 +115,12 @@ export default function Dashboard({ darkMode }) {
             </div>
           </div>
 
+          <p className="text-xs opacity-70">Assumes batting average 30, highest score 80, bowling average 25 and bowling strike rate 20.</p>
+
           {errorMsg && <div className="text-xs font-bold text-red-500 bg-red-500/10 p-3 rounded flex gap-2 items-center"><AlertTriangle size={14}/> {errorMsg}</div>}
 
           <button onClick={runEngine} disabled={loading} className="w-full mt-4 py-3.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black uppercase tracking-widest text-xs rounded transition-all disabled:opacity-50 disabled:animate-pulse shadow-lg shadow-amber-500/20">
-            {loading ? 'Processing Tensors...' : 'Run ML Valuation'}
+            {loading ? 'Predicting...' : 'Predict price'}
           </button>
         </div>
       </div>
@@ -130,29 +133,25 @@ export default function Dashboard({ darkMode }) {
           {predictedPrice !== null ? (
             <div className="w-full animate-slide-up">
               <div className="text-5xl font-black text-amber-500 mb-2 drop-shadow-md">₹ {predictedPrice.toFixed(2)} <span className="text-xl text-slate-500">Cr</span></div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-500/10 text-emerald-500 text-[10px] font-black tracking-widest border border-emerald-500/20 mb-6 uppercase">
-                <ShieldCheck size={12} /> Optimal Range
-              </div>
-              
               <div className="flex gap-2 max-w-[200px] mx-auto">
                 <input type="number" step="0.1" value={actualPaid} onChange={(e) => setActualPaid(parseFloat(e.target.value))} className={`flex-1 p-2 rounded text-center font-mono text-sm border focus:outline-none ${darkMode ? 'bg-slate-950 border-slate-700 text-amber-500' : 'bg-slate-100 border-slate-300'}`} />
                 <button onClick={handleDraft} className="px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-widest rounded transition-colors">Draft</button>
               </div>
             </div>
           ) : (
-            <p className="text-xs font-medium text-slate-500 italic">Awaiting telemetry input...</p>
+            <p className="text-xs font-medium text-slate-500 italic">Enter the statistics and select Predict price.</p>
           )}
         </div>
 
         <div className={`p-6 rounded-xl border h-[300px] flex flex-col ${darkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200 shadow-lg'}`}>
-          <h3 className="text-[10px] font-black tracking-widest opacity-60 uppercase mb-2 flex items-center gap-2"><BarChart4 size={14}/> Player DNA Profile</h3>
+          <h3 className="text-[10px] font-black tracking-widest opacity-60 uppercase mb-2 flex items-center gap-2"><BarChart4 size={14}/> Player profile</h3>
           <div className="flex-1 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <RadarChart cx="50%" cy="50%" outerRadius="70%" data={radarData}>
                 <PolarGrid stroke={darkMode ? "#1E293B" : "#E2E8F0"} />
                 <PolarAngleAxis dataKey="subject" tick={{ fill: darkMode ? '#64748B' : '#475569', fontSize: 10, fontWeight: 700 }} />
                 <Tooltip contentStyle={{ backgroundColor: darkMode ? '#020617' : '#FFFFFF', border: 'none', borderRadius: '8px', fontSize: '12px', fontWeight: 'bold' }} itemStyle={{ color: '#F59E0B' }}/>
-                <Radar name="DNA Match" dataKey="val" stroke="#F59E0B" strokeWidth={2} fill="#F59E0B" fillOpacity={0.3} />
+                <Radar name="Score" dataKey="val" stroke="#F59E0B" strokeWidth={2} fill="#F59E0B" fillOpacity={0.3} />
               </RadarChart>
             </ResponsiveContainer>
           </div>
@@ -191,7 +190,7 @@ export default function Dashboard({ darkMode }) {
             </div>
           )) : (
             <div className="h-full flex items-center justify-center text-xs font-medium text-slate-500 italic text-center opacity-70">
-              Roster empty.<br/>Execute drafts to populate matrix.
+              No players drafted yet.
             </div>
           )}
         </div>

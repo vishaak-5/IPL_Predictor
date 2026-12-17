@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { RadarChart, PolarGrid, PolarAngleAxis, Radar, ResponsiveContainer, Tooltip } from 'recharts';
 import { Activity, UserCheck, BarChart4, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { predictPrice } from './api';
 
 export default function Dashboard({ darkMode }) {
   // --- FORM STATES ---
@@ -44,22 +45,11 @@ export default function Dashboard({ darkMode }) {
     };
 
     try {
-      // Connects to your local python terminal
-      const response = await fetch('http://127.0.0.1:5000/predict', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-      const data = await response.json();
-      
-      if (data.success) {
-        setPredictedPrice(data.price_cr);
-        setActualPaid(data.price_cr);
-      } else {
-        setErrorMsg("Model Error: " + data.error);
-      }
+      const price = await predictPrice(payload);
+      setPredictedPrice(price);
+      setActualPaid(price);
     } catch (err) {
-      setErrorMsg("Connection Refused: Verify Flask backend is running on port 5000.");
+      setErrorMsg("Prediction failed: " + err.message);
     }
     setLoading(false);
   };

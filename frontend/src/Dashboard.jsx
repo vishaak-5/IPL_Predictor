@@ -7,6 +7,13 @@ import {
   Activity, ArrowUpRight, TrendingUp, Cpu, 
   Wifi, Sliders, ChevronDown, CheckCircle2 
 } from 'lucide-react';
+import { predictPrice } from './api';
+
+// The model also needs these, but this screen has no inputs for them.
+const ASSUMED_STATS = {
+  role: 'AR', base_price: 2, matches: 100,
+  batting_avg: 30, highest_score: 80, bowling_avg: 25, bowling_sr: 20
+};
 
 // Telemetry mock datasets accurately matching the reference HUD visual
 const stepLineData = [
@@ -55,7 +62,7 @@ export default function Dashboard() {
     wickets: 32,
     economy: 7.85
   });
-  const [valuation, setValuation] = useState('14.85');
+  const [valuation, setValuation] = useState('--');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -63,26 +70,17 @@ export default function Dashboard() {
     setLoading(true);
     setError(null);
     try {
-      // ⚠️ REPLACE THIS WITH YOUR EXACT RENDER URL (Keep /predict at the end)
-      const res = await fetch('https://ipl-ai-engine.onrender.com', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          features: [
-            parseFloat(stats.runs) || 0,
-            parseFloat(stats.sr) || 0,
-            parseFloat(stats.wickets) || 0,
-            parseFloat(stats.economy) || 0
-          ],
-          model: 'random_forest'
-        })
+      const price = await predictPrice({
+        ...ASSUMED_STATS,
+        total_runs: parseFloat(stats.runs) || 0,
+        strike_rate: parseFloat(stats.sr) || 0,
+        total_wickets: parseFloat(stats.wickets) || 0,
+        economy_rate: parseFloat(stats.economy) || 0
       });
-      const data = await res.json();
-      if (data.random_forest_valuation) {
-        setValuation(data.random_forest_valuation);
-      }
+      setValuation(price.toFixed(2));
     } catch (err) {
-      setError('Telemetry link offline');
+      setValuation('--');
+      setError('Prediction failed. The server may be waking up; try again in a minute.');
     } finally {
       setLoading(false);
     }
@@ -216,6 +214,7 @@ export default function Dashboard() {
               <Cpu className="size-3.5" />
               {loading ? 'COMPUTING TENSOR...' : 'EXECUTE PREDICTION MATRIX'}
             </button>
+            {error && <p role="alert" className="mt-2 text-xs text-red-400">{error}</p>}
           </div>
 
           {/* Top Center: 2378 / Prediction Counter Dial (3 cols) */}
